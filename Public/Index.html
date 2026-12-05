@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dammy Plagiarism Checker</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖍️</text></svg>">
+<style>
+:root{--bg:#eef2f6;--panel:#fff;--ink:#14213d;--mute:#56627a;--line:#d5dce6;--mark:#ffe14d;--blue:#2b59c3;--good:#1f8a5b;--mid:#b86e00;--bad:#c03a2b;--bar:#dfe5ee}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1626;--panel:#16213a;--ink:#eaf0fb;--mute:#9db0cf;--line:#2a3a5c;--blue:#7fa2ff;--good:#4cc791;--mid:#f0a640;--bad:#ff7d6e;--bar:#24334f}}
+*{box-sizing:border-box}
+html{background:var(--bg);color:var(--ink);font:16px/1.55 system-ui,-apple-system,"Segoe UI",sans-serif}
+body{margin:0;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+main{max-width:760px;margin:0 auto;padding:32px 18px 64px}
+h1{font:700 clamp(28px,6vw,42px)/1.1 Georgia,"Times New Roman",serif;margin:0 0 6px;letter-spacing:-.01em}
+h1 span{background:linear-gradient(transparent 62%,var(--mark) 62% 92%,transparent 92%);padding:0 .1em}
+.sub{color:var(--mute);margin:0 0 26px;max-width:56ch}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1;font:inherit;font-weight:600;padding:10px;border:1px solid var(--line);background:transparent;color:var(--mute);border-radius:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
+textarea{width:100%;min-height:230px;resize:vertical;font:inherit;padding:14px;border:1px solid var(--line);border-radius:9px;background:transparent;color:var(--ink)}
+.drop{display:block;text-align:center;padding:44px 16px;border:2px dashed var(--line);border-radius:9px;cursor:pointer;color:var(--mute)}
+.drop strong{color:var(--ink);display:block;font-size:17px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:14px;flex-wrap:wrap}
+.count{color:var(--mute);font-size:14px}
+.btn{font:inherit;font-weight:700;padding:12px 22px;border:0;border-radius:9px;background:var(--mark);color:#14213d;cursor:pointer}
+.btn.alt{background:transparent;color:var(--ink);border:1px solid var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+[hidden]{display:none!important}
+#status{display:flex;align-items:center;gap:12px;margin-top:18px;color:var(--mute)}
+.spin{width:18px;height:18px;border:3px solid var(--line);border-top-color:var(--blue);border-radius:50%;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.err{color:var(--bad);font-weight:600}
+.demo{background:var(--mark);color:#14213d;padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:14px}
+.score{font:700 clamp(64px,18vw,104px)/1 Georgia,serif;margin:0}
+.score span{background:linear-gradient(transparent 60%,var(--mark) 60% 90%,transparent 90%);padding:0 .05em}
+.verdict{font-weight:700;margin:4px 0 18px}
+.bar{display:flex;height:14px;border-radius:7px;overflow:hidden;background:var(--bar)}
+.bar i{display:block}
+.leg{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 24px;font-size:14px;color:var(--mute)}
+.leg b{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px}
+h2{font:700 20px Georgia,serif;margin:0 0 8px}
+ol{padding:0;margin:0;list-style:none}
+li{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-top:1px solid var(--line)}
+li a{color:var(--blue);word-break:break-all;font-weight:600}
+li small{display:block;color:var(--mute);word-break:break-all}
+li em{font-style:normal;white-space:nowrap;color:var(--mute)}
+.meta{color:var(--mute);font-size:14px;margin-top:20px}
+@media print{html{background:#fff;color:#000}.panel{border:0;padding:0}#form,#status,.actions,.tabs{display:none!important}.demo{border:1px solid #000;background:#fff}}
+</style>
+</head>
+<body>
+<main>
+  <h1><span>Dammy Plagiarism Checker</span></h1>
+  <p class="sub">Paste your writing or upload a Word or PDF file. You get a similarity score and the web sources that match.</p>
+
+  <div class="panel">
+    <div id="form">
+      <div class="tabs" role="tablist">
+        <button role="tab" id="t-text" aria-selected="true">Paste text</button>
+        <button role="tab" id="t-file" aria-selected="false">Upload file</button>
+      </div>
+      <div id="p-text"><textarea id="txt" placeholder="Paste at least 25 words here" aria-label="Text to check"></textarea></div>
+      <div id="p-file" hidden>
+        <label class="drop" for="file"><strong id="fname">Choose a .docx, .pdf or .txt file</strong>Up to 3 MB</label>
+        <input id="file" type="file" accept=".docx,.pdf,.txt" hidden>
+      </div>
+      <div class="row"><span class="count" id="count">0 words</span><button class="btn" id="go">Check for plagiarism</button></div>
+    </div>
+    <div id="status" role="status" aria-live="polite" hidden><div class="spin"></div><span id="stxt">Scanning…</span></div>
+    <div id="report" hidden></div>
+  </div>
+  <p class="meta">Your text is sent securely to a plagiarism-detection service for scanning. Results show similarity, not proof of copying. Review each source yourself.</p>
+</main>
+<script>
+const $=s=>document.querySelector(s);
+let mode="text",file=null,busy=false;
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const words=t=>(t.trim().match(/\S+/g)||[]).length;
+
+function setMode(m){mode=m;
+  $("#t-text").setAttribute("aria-selected",m==="text");$("#t-file").setAttribute("aria-selected",m==="file");
+  $("#p-text").hidden=m!=="text";$("#p-file").hidden=m!=="file";count();}
+function count(){$("#count").textContent=mode==="text"?words($("#txt").value)+" words":(file?file.name:"No file chosen");}
+$("#t-text").onclick=()=>setMode("text");$("#t-file").onclick=()=>setMode("file");
+$("#txt").oninput=count;
+$("#file").onchange=e=>{file=e.target.files[0]||null;$("#fname").textContent=file?file.name:"Choose a .docx, .pdf or .txt file";count();};
+
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(",")[1]);r.onerror=no;r.readAsDataURL(f);});
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function fail(msg){$("#status").hidden=false;$("#status").innerHTML='<span class="err">'+esc(msg)+'</span>';$("#form").hidden=false;busy=false;$("#go").disabled=false;}
+
+$("#go").onclick=async()=>{
+  if(busy)return;
+  let body;
+  try{
+    if(mode==="text"){const t=$("#txt").value;
+      if(words(t)<25)return fail("Add at least 25 words so the check has enough to compare.");
+      body={filename:"pasted-text.txt",base64:btoa(unescape(encodeURIComponent(t)))};
+    }else{
+      if(!file)return fail("Choose a file to check.");
+      if(file.size>3*1024*1024)return fail("That file is over 3 MB. Upload a smaller one.");
+      body={filename:file.name,base64:await b64(file)};
+    }
+  }catch(e){return fail("Could not read that input. Try again.");}
+  busy=true;$("#go").disabled=true;$("#report").hidden=true;
+  $("#status").hidden=false;$("#status").innerHTML='<div class="spin"></div><span id="stxt">Scanning… this can take a minute or two.</span>';
+  try{
+    const r=await fetch("/api/submit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const d=await r.json();if(!r.ok)throw new Error(d.error||"Could not start the scan.");
+    for(let i=0;i<120;i++){
+      const s=await (await fetch("/api/status?id="+encodeURIComponent(d.id))).json();
+      if(s.status==="done"){return show(s.report,d.demo);}
+      if(s.status==="error")throw new Error(s.message);
+      await sleep(3000);
+    }
+    throw new Error("The scan is taking too long. Try again in a few minutes.");
+  }catch(e){fail(e.message||"Something went wrong. Try again.");}
+};
+
+function show(r,demo){
+  const t=r.totalWords||0,sc=r.score,p=Math.round(sc.total);
+  const cls=p<=15?"var(--good)":p<=40?"var(--mid)":"var(--bad)";
+  const verdict=p<=15?"Low similarity":p<=40?"Moderate similarity: review the sources":"High similarity: review and cite or rewrite";
+  const pc=n=>t?Math.min(100,n/t*100):0;
+  const src=r.sources.length?r.sources.map(s=>`<li><div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.title)}</a>${s.url&&s.url!==s.title?`<small>${esc(s.url)}</small>`:""}</div><em>${s.matchedWords} words</em></li>`).join(""):"<li>No matching sources found.</li>";
+  $("#status").hidden=true;$("#form").hidden=true;
+  const R=$("#report");R.hidden=false;
+  R.innerHTML=`${demo?'<div class="demo">Demo mode: these are sample results, not a real scan.</div>':""}
+  <p class="score" style="color:${cls}"><span>${p}%</span></p><p class="verdict">${verdict}</p>
+  ${t?`<div class="bar" aria-hidden="true"><i style="width:${pc(sc.identical)}%;background:var(--bad)"></i><i style="width:${pc(sc.minor)}%;background:var(--mid)"></i><i style="width:${pc(sc.related)}%;background:var(--blue)"></i></div>
+  <div class="leg"><span><b style="background:var(--bad)"></b>Identical ${sc.identical} words</span><span><b style="background:var(--mid)"></b>Minor changes ${sc.minor}</span><span><b style="background:var(--blue)"></b>Related meaning ${sc.related}</span></div>`:""}
+  <h2>Matching sources</h2><ol>${src}</ol>
+  <p class="meta">${t} words checked · ${new Date().toLocaleString()}</p>
+  <div class="row actions"><button class="btn" onclick="window.print()">Download PDF</button><button class="btn alt" id="again">Check another document</button></div>`;
+  $("#again").onclick=()=>{R.hidden=true;$("#form").hidden=false;$("#txt").value="";file=null;$("#file").value="";setMode("text");busy=false;$("#go").disabled=false;};
+}
+count();
+</script>
+</body>
+  </html>
